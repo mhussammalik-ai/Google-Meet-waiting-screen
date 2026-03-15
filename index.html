@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Meet - pbf-nmzg-jvf</title>
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      width: 100vw; height: 100vh;
+      overflow: hidden;
+      font-family: 'Google Sans', 'Segoe UI', Roboto, Arial, sans-serif;
+      background: #111;
+      display: flex; flex-direction: column;
+    }
+
+    /* ════════════════════════
+       TAB BAR
+    ════════════════════════ */
+    .tab-bar {
+      height: 40px;
+      background: #3b1f15;
+      display: flex;
+      align-items: flex-end;
+      padding: 0 6px;
+      flex-shrink: 0;
+      user-select: none;
+    }
+    .tabs-group {
+      display: flex;
+      align-items: flex-end;
+      gap: 1px;
+      flex: 1;
+    }
+    .tab {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 9px 9px 0 0;
+      font-size: 12px;
+      color: #b0a09a;
+      background: #2c1810;
+      min-width: 158px;
+      max-width: 200px;
+      white-space: nowrap;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.05);
+      border-bottom: none;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .tab.active {
+      background: #1e0e09;
+      color: #f0ebe9;
+      border-color: rgba(255,255,255,0.10);
+    }
+    .tab-label { flex:1; overflow:hidden; text-overflow:ellipsis; }
+    .tab-icon  { flex-shrink:0; width:16px; display:flex; align-items:center; justify-content:center; }
+    .tab-close { flex-shrink:0; font-size:15px; opacity:0.45; margin-left:2px; }
+    .newtab-btn {
+      width:28px; height:28px; border-radius:50%;
+      display:flex; align-items:center; justify-content:center;
+      color:#888; font-size:20px; cursor:pointer;
+      margin: 0 4px 4px; flex-shrink:0;
+    }
+    .win-btns {
+      display:flex; align-items:center; gap:18px;
+      padding: 0 14px 6px; color:#ccc; font-size:15px; flex-shrink:0;
+    }
+    .win-btns span { cursor:pointer; opacity:0.75; }
+
+    /* ════════════════════════
+       ADDRESS BAR
+    ════════════════════════ */
+    .addr-bar {
+      height: 48px;
+      background: #3b1f15;
+      display: flex; align-items: center;
+      padding: 0 10px; gap: 8px;
+      border-bottom: 1px solid #1a0c08;
+      flex-shrink: 0;
+    }
+    .nav-icon {
+      width:22px; height:22px;
+      display:flex; align-items:center; justify-content:center;
+      color:#ccc; cursor:pointer; opacity:0.75; flex-shrink:0;
+    }
+    .nav-icon:hover { opacity:1; }
+    .nav-icon.dim { opacity:0.28; pointer-events:none; }
+    .url-pill {
+      flex:1; height:34px;
+      background:#1c0d08; border-radius:20px;
+      display:flex; align-items:center;
+      padding:0 14px; gap:8px;
+      font-size:14px; color:#ddd0cb;
+    }
+    .addr-right {
+      display:flex; align-items:center;
+      gap:14px; color:#ccc; font-size:17px; padding-right:4px;
+    }
+    .addr-right span { cursor:pointer; opacity:0.75; }
+    .profile-dot {
+      width:26px; height:26px; border-radius:50%;
+      background: conic-gradient(#e67 0deg,#48b 120deg,#8c4 240deg,#e67 360deg);
+      border:1.5px solid rgba(255,255,255,0.2); cursor:pointer;
+    }
+
+    /* ════════════════════════
+       MEET CANVAS
+    ════════════════════════ */
+    .meet-canvas {
+      flex:1; background:#111213;
+      position:relative; overflow:hidden;
+    }
+
+    /* Center block */
+    .center-block {
+      position:absolute;
+      top:46%; left:50%;
+      transform:translate(-50%,-50%);
+      display:flex; flex-direction:column; align-items:center;
+    }
+
+    /* Waiting row */
+    .waiting-row {
+      display:flex; align-items:center; gap:13px;
+      color:#e8eaed; font-size:19px; font-weight:400;
+      margin-top:22px; white-space:nowrap;
+    }
+    .spinner {
+      width:22px; height:22px; border-radius:50%;
+      border:2.5px solid rgba(255,255,255,0.18);
+      border-top-color:#8ab4f8;
+      animation:spin 0.85s linear infinite;
+      flex-shrink:0;
+    }
+    @keyframes spin { to { transform:rotate(360deg); } }
+
+    /* Participant tile */
+    .participant-tile {
+      position:absolute;
+      right:24px; top:50%; transform:translateY(-50%);
+      width:278px; height:156px;
+      border-radius:14px; overflow:hidden;
+      box-shadow:0 10px 40px rgba(0,0,0,0.55);
+      background:linear-gradient(135deg,#4a6963 0%,#344e4a 60%,#2d4442 100%);
+    }
+    .tile-mic-btn {
+      position:absolute; top:10px; right:10px;
+      width:34px; height:34px; border-radius:50%;
+      background:rgba(0,0,0,0.38);
+      display:flex; align-items:center; justify-content:center;
+    }
+    .tile-avatar-wrap {
+      position:absolute; top:50%; left:50%;
+      transform:translate(-50%,-58%);
+    }
+    .tile-avatar {
+      width:58px; height:58px; border-radius:50%;
+      background:radial-gradient(circle at 30% 30%,#f9c9df 0%,#a8d8ea 50%,#c4aee8 100%);
+      border:2px solid rgba(255,255,255,0.18);
+      box-shadow:inset 0 0 18px rgba(180,120,200,0.4);
+    }
+    .tile-name {
+      position:absolute; bottom:12px; left:14px;
+      color:#fff; font-size:14px; font-weight:500;
+    }
+
+    /* Time */
+    .time-label {
+      position:absolute; bottom:20px; left:20px;
+      color:#e8eaed; font-size:16px; font-weight:500;
+    }
+
+    /* Control bar */
+    .ctrl-bar {
+      position:absolute; bottom:16px; left:50%;
+      transform:translateX(-50%);
+      display:flex; align-items:center; gap:6px;
+    }
+    .cbtn {
+      display:flex; align-items:center; justify-content:center;
+      border:none; outline:none; cursor:pointer;
+      background:#3c4043; color:#e8eaed;
+      border-radius:50%;
+      width:54px; height:54px; font-size:20px;
+      position:relative;
+      transition:background 0.15s, transform 0.1s;
+      flex-shrink:0;
+    }
+    .cbtn:hover { background:#4d5156; transform:translateY(-1px); }
+    .cbtn.sm { width:34px; height:34px; font-size:13px; }
+    .cbtn.leave {
+      width:72px; height:54px; border-radius:27px;
+      background:#ea4335;
+    }
+    .cbtn.leave:hover { background:#c5221f; }
+    .warn {
+      position:absolute; top:-4px; right:-3px;
+      width:19px; height:19px; border-radius:50%;
+      background:#f9ab00; color:#202124;
+      font-size:11px; font-weight:800;
+      display:flex; align-items:center; justify-content:center;
+    }
+    .leave-wrap {
+      position:relative;
+      display:flex; flex-direction:column; align-items:center;
+    }
+    .leave-tip {
+      position:absolute; bottom:calc(100% + 10px); left:50%;
+      transform:translateX(-50%);
+      background:#4a4d51; color:#fff;
+      font-size:12px; padding:6px 12px;
+      border-radius:6px; white-space:nowrap;
+      pointer-events:none;
+      box-shadow:0 2px 8px rgba(0,0,0,0.4);
+    }
+    .leave-tip::after {
+      content:''; position:absolute;
+      top:100%; left:50%; transform:translateX(-50%);
+      border:5px solid transparent;
+      border-top-color:#4a4d51;
+    }
+
+    /* Bottom right */
+    .btr {
+      position:absolute; bottom:20px; right:22px;
+      display:flex; gap:8px;
+    }
+    .br-icon {
+      width:40px; height:40px; border-radius:50%;
+      display:flex; align-items:center; justify-content:center;
+      cursor:pointer; color:#e8eaed;
+    }
+    .br-icon:hover { background:rgba(255,255,255,0.09); }
+  </style>
+</head>
+<body>
+
+<!-- ══ TAB BAR ══ -->
+<div class="tab-bar">
+  <div class="tabs-group">
+    <div class="tab">
+      <span class="tab-icon">
+        <svg width="14" height="14" viewBox="0 0 24 24"><path d="M20 4H4C2.9 4 2 4.9 2 6v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2z" fill="none" stroke="#EA4335" stroke-width="1.8"/><path d="M2 6l10 7 10-7" stroke="#EA4335" stroke-width="1.8" fill="none"/></svg>
+      </span>
+      <span class="tab-label">Thanks for filling out this form:</span>
+      <span class="tab-close">×</span>
+    </div>
+    <div class="tab active">
+      <span class="tab-icon">
+        <svg width="14" height="14" viewBox="0 0 48 48"><rect width="48" height="48" rx="8" fill="#00897B"/><polygon points="30,18 38,12 38,36 30,30" fill="#fff"/><rect x="8" y="16" width="22" height="16" rx="3" fill="#fff"/></svg>
+      </span>
+      <span class="tab-label">Meet - pbf-nmzg-jvf</span>
+      <span class="tab-close">×</span>
+    </div>
+    <div class="tab">
+      <span class="tab-icon">
+        <svg width="14" height="14" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FF0000"/><polygon points="10,8 17,12 10,16" fill="#fff"/></svg>
+      </span>
+      <span class="tab-label">(68) YouTube</span>
+      <span class="tab-close">×</span>
+    </div>
+    <div class="newtab-btn">+</div>
+  </div>
+  <div class="win-btns">
+    <span>─</span><span>⬜</span><span>✕</span>
+  </div>
+</div>
+
+<!-- ══ ADDRESS BAR ══ -->
+<div class="addr-bar">
+  <div class="nav-icon dim">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+  </div>
+  <div class="nav-icon dim">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+  </div>
+  <div class="nav-icon">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+  </div>
+  <div class="nav-icon">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="8"/><line x1="12" y1="12" x2="12" y2="16"/></svg>
+  </div>
+  <div class="url-pill">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#80cbc4" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    meet.google.com/pbf-nmzg-jvf
+  </div>
+  <div class="addr-right">
+    <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="1.8" stroke-linecap="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+    <div class="profile-dot"></div>
+    <span style="font-size:20px;letter-spacing:-1px">⋮</span>
+  </div>
+</div>
+
+<!-- ══ MEET CANVAS ══ -->
+<div class="meet-canvas">
+
+  <!-- Center illustration + text -->
+  <div class="center-block">
+    <svg width="460" height="268" viewBox="0 0 460 268" xmlns="http://www.w3.org/2000/svg" overflow="visible">
+
+      <!-- Floor -->
+      <line x1="28" y1="242" x2="432" y2="242" stroke="#6888a4" stroke-width="2.5" stroke-linecap="round"/>
+
+      <!-- LEFT CHAIR -->
+      <line x1="76" y1="120" x2="76" y2="242" stroke="#5978a0" stroke-width="3" stroke-linecap="round"/>
+      <line x1="152" y1="120" x2="152" y2="242" stroke="#5978a0" stroke-width="3" stroke-linecap="round"/>
+      <path d="M76 120 Q76 104 90 102 L138 102 Q152 104 152 120" fill="none" stroke="#5978a0" stroke-width="3" stroke-linecap="round"/>
+      <rect x="72" y="178" width="84" height="13" rx="6" fill="#5978a0" opacity="0.5"/>
+
+      <!-- GREEN CUSHION -->
+      <ellipse cx="114" cy="184" rx="38" ry="16" fill="#79c478" opacity="0.9"/>
+
+      <!-- RIGHT CHAIR -->
+      <line x1="306" y1="120" x2="306" y2="242" stroke="#5978a0" stroke-width="3" stroke-linecap="round"/>
+      <line x1="382" y1="120" x2="382" y2="242" stroke="#5978a0" stroke-width="3" stroke-linecap="round"/>
+      <path d="M306 120 Q306 104 320 102 L368 102 Q382 104 382 120" fill="none" stroke="#5978a0" stroke-width="3" stroke-linecap="round"/>
+      <rect x="302" y="178" width="84" height="13" rx="6" fill="#5978a0" opacity="0.5"/>
+
+      <!-- PINK ACCENT SHAPE -->
+      <rect x="392" y="194" width="36" height="68" rx="14" fill="#c47b90" transform="rotate(14 410 228)"/>
+
+      <!-- DOG -->
+      <ellipse cx="106" cy="234" rx="40" ry="13" fill="#7a4e35" transform="rotate(-5 106 234)"/>
+      <ellipse cx="134" cy="220" rx="18" ry="16" fill="#7a4e35"/>
+      <ellipse cx="148" cy="224" rx="10" ry="9" fill="#6a3e28"/>
+      <ellipse cx="128" cy="207" rx="10" ry="13" fill="#6a3e28" transform="rotate(-15 128 207)"/>
+      <rect x="80"  y="237" width="9" height="18" rx="4" fill="#6a3e28"/>
+      <rect x="96"  y="238" width="9" height="16" rx="4" fill="#6a3e28"/>
+      <rect x="116" y="238" width="9" height="17" rx="4" fill="#6a3e28"/>
+      <rect x="132" y="237" width="9" height="18" rx="4" fill="#6a3e28"/>
+      <circle cx="142" cy="218" r="3" fill="#1a1a1a"/>
+      <ellipse cx="153" cy="223" rx="4" ry="3" fill="#3a2010"/>
+
+      <!-- PERSON LEGS (jeans) -->
+      <path d="M194 200 Q188 222 184 242" stroke="#82b8e8" stroke-width="28" stroke-linecap="round" fill="none"/>
+      <path d="M224 198 Q234 220 242 242" stroke="#82b8e8" stroke-width="28" stroke-linecap="round" fill="none"/>
+
+      <!-- SHOES -->
+      <ellipse cx="182" cy="243" rx="20" ry="9" fill="#efefef"/>
+      <ellipse cx="172" cy="242" rx="8" ry="7" fill="#ddd"/>
+      <ellipse cx="244" cy="244" rx="20" ry="9" fill="#1c1c1c"/>
+
+      <!-- TORSO -->
+      <path d="M178 116 Q174 158 176 202 L250 202 Q254 158 252 116 Q240 109 215 108 Q192 109 178 116Z" fill="#f2f2f2"/>
+      <path d="M205 116 Q215 122 225 116" fill="none" stroke="#ddd" stroke-width="2"/>
+
+      <!-- RIGHT ARM -->
+      <path d="M250 132 Q265 158 261 198" stroke="#c88458" stroke-width="18" stroke-linecap="round" fill="none"/>
+      <ellipse cx="261" cy="200" rx="10" ry="8" fill="#c88458"/>
+
+      <!-- LEFT ARM (down toward dog) -->
+      <path d="M178 130 Q162 168 165 207" stroke="#c88458" stroke-width="18" stroke-linecap="round" fill="none"/>
+      <ellipse cx="165" cy="209" rx="10" ry="8" fill="#c88458"/>
+
+      <!-- NECK -->
+      <rect x="207" y="107" width="16" height="16" rx="5" fill="#c88458"/>
+
+      <!-- HEAD -->
+      <ellipse cx="215" cy="80" rx="30" ry="32" fill="#c88458"/>
+
+      <!-- HAIR -->
+      <path d="M186 74 Q186 42 215 40 Q244 42 244 74 Q238 56 215 55 Q192 56 186 74Z" fill="#2a2620"/>
+      <ellipse cx="186" cy="78" rx="7" ry="15" fill="#2a2620"/>
+      <ellipse cx="244" cy="78" rx="7" ry="15" fill="#2a2620"/>
+
+      <!-- EAR -->
+      <ellipse cx="184" cy="84" rx="6" ry="8" fill="#b87448"/>
+      <!-- EYE -->
+      <ellipse cx="230" cy="79" rx="4" ry="3.5" fill="#2a2a2a"/>
+      <!-- EYEBROW -->
+      <path d="M224 71 Q230 68 236 71" stroke="#2a2620" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+
+      <!-- CAT BODY -->
+      <ellipse cx="340" cy="184" rx="21" ry="30" fill="#e9c86a"/>
+      <!-- CAT HEAD -->
+      <ellipse cx="340" cy="148" rx="20" ry="18" fill="#e9c86a"/>
+      <!-- CAT EARS -->
+      <polygon points="323,138 317,118 330,132" fill="#e9c86a"/>
+      <polygon points="357,138 363,118 350,132" fill="#e9c86a"/>
+      <polygon points="325,136 321,121 330,131" fill="#d4a050" opacity="0.6"/>
+      <polygon points="355,136 359,121 350,131" fill="#d4a050" opacity="0.6"/>
+      <!-- CAT FACE -->
+      <ellipse cx="333" cy="150" rx="3.5" ry="4" fill="#2a1e10"/>
+      <ellipse cx="347" cy="150" rx="3.5" ry="4" fill="#2a1e10"/>
+      <polygon points="340,155 337,159 343,159" fill="#e09070"/>
+      <line x1="308" y1="157" x2="330" y2="158" stroke="#d4c090" stroke-width="1.2" opacity="0.7"/>
+      <line x1="350" y1="158" x2="372" y2="157" stroke="#d4c090" stroke-width="1.2" opacity="0.7"/>
+      <!-- CAT TAIL -->
+      <path d="M361 206 Q392 196 386 172 Q380 152 365 160" stroke="#e9c86a" stroke-width="8" fill="none" stroke-linecap="round"/>
+
+      <!-- DECORATIVE ELEMENTS -->
+      <circle cx="165" cy="62" r="10" fill="none" stroke="#6888a4" stroke-width="2.5"/>
+      <circle cx="272" cy="54" r="10" fill="none" stroke="#6888a4" stroke-width="2.5"/>
+      <line x1="215" y1="12" x2="215" y2="42" stroke="#6888a4" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="215" cy="8" r="4.5" fill="#6888a4"/>
+
+    </svg>
+
+    <div class="waiting-row">
+      <div class="spinner"></div>
+      Please wait until a meeting host brings you into the call
+    </div>
+  </div>
+
+  <!-- PARTICIPANT TILE -->
+  <div class="participant-tile">
+    <div class="tile-mic-btn">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="2" stroke-linecap="round">
+        <line x1="1" y1="1" x2="23" y2="23"/>
+        <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"/>
+        <path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"/>
+        <line x1="12" y1="19" x2="12" y2="23"/>
+        <line x1="8" y1="23" x2="16" y2="23"/>
+      </svg>
+    </div>
+    <div class="tile-avatar-wrap"><div class="tile-avatar"></div></div>
+    <div class="tile-name">Ramal sufiyan</div>
+  </div>
+
+  <!-- TIME -->
+  <div class="time-label" id="clock">8:37 PM</div>
+
+  <!-- CONTROL BAR -->
+  <div class="ctrl-bar">
+    <button class="cbtn sm">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="18 15 12 9 6 15"/></svg>
+    </button>
+    <button class="cbtn">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+      <div class="warn">!</div>
+    </button>
+    <button class="cbtn sm">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="18 15 12 9 6 15"/></svg>
+    </button>
+    <button class="cbtn">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+      <div class="warn">!</div>
+    </button>
+    <button class="cbtn">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+    </button>
+    <div class="leave-wrap">
+      <div class="leave-tip">Leave call</div>
+      <button class="cbtn leave">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1-9.4 0-17-7.6-17-17 0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- BOTTOM RIGHT -->
+  <div class="btr">
+    <div class="br-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e8eaed" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="8"/><line x1="12" y1="12" x2="12" y2="16"/></svg>
+    </div>
+    <div class="br-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e8eaed" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    </div>
+  </div>
+
+</div><!-- /meet-canvas -->
+
+<script>
+  function tick() {
+    const n = new Date();
+    let h = n.getHours(), m = n.getMinutes();
+    const ap = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    document.getElementById('clock').textContent =
+      h + ':' + String(m).padStart(2,'0') + ' ' + ap;
+  }
+  tick();
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>
